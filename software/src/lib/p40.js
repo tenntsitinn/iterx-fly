@@ -7,36 +7,44 @@ export function flightAxes(frame) {
   if (frame?.v !== 1 || frame.valid !== true || frame.cal !== 'ready' ||
       frame.sensor !== 'ok' || !Number.isFinite(frame.roll) || !Number.isFinite(frame.pitch) ||
       Math.abs(frame.roll) > 180 || Math.abs(frame.pitch) > 90) return null
-  // Steer by the wing line's tilt to the horizon. Euler roll can jump by
-  // 180 degrees as a level-wing aircraft pitches through vertical.
+
+  // Euler roll can jump by 180 degrees when the aircraft pitches through
+  // vertical. The wing line's tilt remains continuous, so steer from that.
   const radians = Math.PI / 180
   const wingTilt = Math.asin(Math.sin(frame.roll * radians) * Math.cos(frame.pitch * radians)) / radians
   return { turn: axis(wingTilt), climb: axis(-frame.pitch) }
 }
 
-export function attachController(button, status) {
+export function attachP40(button, status) {
   let reader, timer
-  const controls = { turn: 0, climb: 0, connected: false, pendingRoll: 0 }
+  const controls = { turn: 0, climb: 0, fire: false, connected: false, pendingRoll: 0 }
   let rollArmed = false, rollDirection = 0
+
   function neutral(message) {
     controls.turn = controls.climb = 0
+    controls.fire = false
     controls.pendingRoll = 0
     rollArmed = false
     rollDirection = 0
     if (status.textContent !== message) status.textContent = message
   }
+
   function accept(line) {
     let frame
     try { frame = JSON.parse(line) } catch { return }
     if (frame?.v !== 1) return
     clearTimeout(timer)
-    timer = setTimeout(() => neutral('Signal lost. Controls centered.'), 300)
+    timer = setTimeout(() => neutral('資料中斷，操控已回中'), 300)
     const axes = flightAxes(frame)
     if (!axes) {
-      neutral(frame.sensor === 'missing' ? 'Sensor not found' : 'Keep the board level and still while it calibrates.')
+      neutral(frame.sensor === 'missing' ? '找不到感測器' : '請放平機身，等待校正')
       return
     }
     Object.assign(controls, axes)
+    controls.fire = frame.button === true
+
+    // A complete bank gesture produces one in-game roll, matching the
+    // previous PCB build while leaving mouse, keyboard and gamepad intact.
     const bank = Math.abs(frame.roll)
     if (Math.abs(frame.pitch) > 45) {
       rollArmed = false
@@ -52,17 +60,20 @@ export function attachController(button, status) {
     }
     if (status.textContent) status.textContent = ''
   }
+
   if (!navigator.serial) {
     button.disabled = true
-    neutral('Open this local page in Chrome or Edge to connect a controller.')
+    neutral('請用 Chrome 或 Edge 開啟本機網頁')
   }
+
   button.onclick = async () => {
     button.disabled = true
     if (reader) {
-      neutral('Disconnecting')
+      neutral('正在斷開')
       await reader.cancel().catch(() => {})
       return
     }
+
     let device, opened = false
     try {
       device = await navigator.serial.requestPort({
@@ -76,7 +87,8 @@ export function attachController(button, status) {
       button.setAttribute('aria-checked', 'true')
       button.disabled = false
       button.blur()
-      neutral('Waiting for controller data')
+      neutral('等待 P40 姿態資料')
+
       let line = '', overflow = false
       const decoder = new TextDecoder()
       for (;;) {
@@ -94,8 +106,8 @@ export function attachController(button, status) {
       neutral('')
     } catch (error) {
       if (error.name === 'NotFoundError') neutral('')
-      else if (device && !opened) neutral('Device unavailable. Disconnect other tabs or programs using it, then select Connect Device.')
-      else neutral('Serial port error: ' + error.message)
+      else if (device && !opened) neutral('無法開啟 P40。請先斷開其他分頁或程式的 P40 連線，再按「Connect Device」。')
+      else neutral('序列埠錯誤：' + error.message)
     } finally {
       clearTimeout(timer)
       controls.connected = false
@@ -108,5 +120,6 @@ export function attachController(button, status) {
       button.disabled = false
     }
   }
+
   return controls
 }

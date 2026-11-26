@@ -113,7 +113,13 @@ void setup() {
 void loop() {
   bool raw=digitalRead(6)==LOW;
   if(raw!=lastRaw){lastRaw=raw;buttonAt=millis();}
-  if(millis()-buttonAt>=30 && raw!=button){button=raw;if(button)center();}
+  if(millis()-buttonAt>=30 && raw!=button) {
+    button=raw;
+    // With no game attached, CENTER keeps its original calibration role.
+    // Once a serial client is connected and calibration is ready, the same
+    // button is reported to the game as a held cannon trigger instead.
+    if(button && (!ready || !Serial)) center();
+  }
   while (Serial.available()) {
     char c=Serial.read();
     if(c==10) {
@@ -153,6 +159,6 @@ void loop() {
   float roll=atan2f(2*(out[0]*out[1]+out[2]*out[3]),1-2*(out[1]*out[1]+out[2]*out[2]))/RAD;
   float pitch=asinf(constrain(2*(out[0]*out[2]-out[3]*out[1]),-1.0f,1.0f))/RAD;
   float yaw=atan2f(2*(out[0]*out[3]+out[1]*out[2]),1-2*(out[2]*out[2]+out[3]*out[3]))/RAD;
-  Serial.printf(R"({"v":1,"seq":%lu,"t_ms":%lu,"roll":%.3f,"pitch":%.3f,"yaw":%.3f,"button":%s,"sensor":"%s","cal":"%s","valid":%s,"progress":%d,"fw":"fly-0.1.0","q":[%.6f,%.6f,%.6f,%.6f]})" "\n",
+  Serial.printf(R"({"v":1,"seq":%lu,"t_ms":%lu,"roll":%.3f,"pitch":%.3f,"yaw":%.3f,"button":%s,"sensor":"%s","cal":"%s","valid":%s,"progress":%d,"fw":"fly-0.1.1","q":[%.6f,%.6f,%.6f,%.6f]})" "\n",
     (unsigned long)seq++,(unsigned long)millis(),roll,pitch,yaw,button?"true":"false",sensor?"ok":"missing",ready?"ready":"calibrating",ready&&sensor?"true":"false",ready?100:count*100/WINDOW,out[0],out[1],out[2],out[3]);
 }

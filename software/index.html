@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-Hant">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>IterX Fly</title>
+<title>Fly · P40</title>
 <style>
 body { margin:0; background:#2468b4; font:14px system-ui; color:white }
 #game > div { position:relative; overflow:hidden; touch-action:none; user-select:none; outline:none }
@@ -11,8 +11,7 @@ canvas { display:block; image-rendering:pixelated }
 .pointer-events-none { pointer-events:none }
 .inset-x-0 { left:0; right:0; text-align:center }
 .bottom-4 { bottom:1rem } .top-4 { top:4rem }
-#game span { background:#102039df; border-radius:6px; padding:7px 12px }
-#controls { position:fixed; top:10px; left:10px; display:flex; align-items:center; gap:10px }
+#controls { position:fixed; top:10px; left:10px; display:flex; align-items:center; gap:10px; z-index:20 }
 button { font:inherit; color:white; background:#203653; border:1px solid #a0b1c1; border-radius:4px; padding:6px 12px; cursor:pointer }
 #controls { background:#162d46; padding:4px; box-shadow:0 -2px #81b0c9, -2px 0 #81b0c9, 2px 0 #0a192a, 0 3px #0a192a }
 #connect { display:flex; align-items:center; gap:12px; border:0; border-radius:0; padding:6px 8px; background:#28465f; box-shadow:inset 0 2px #4e7087,inset 0 -2px #142a40; font:bold 14px/1.2 Consolas,monospace; color:#f4f4de; text-shadow:1px 2px #122338 }
@@ -21,6 +20,11 @@ button { font:inherit; color:white; background:#203653; border:1px solid #a0b1c1
 #connect::after { content:""; width:32px; height:16px; background:linear-gradient(#f2f4df,#f2f4df) 2px center / 12px 12px no-repeat,#526476; box-shadow:0 -2px #101e30,0 2px #101e30,-2px 0 #101e30,2px 0 #101e30 }
 #connect[aria-checked=true]::after { background-position:right 2px center; background-color:#368957 }
 #connect:disabled { cursor:wait; opacity:.75 }
+.pcb-top-actions { position:absolute; top:10px; right:10px; z-index:20; display:flex; align-items:center; gap:4px; padding:4px; background:#162d46; box-shadow:0 -2px #81b0c9,-2px 0 #81b0c9,2px 0 #0a192a,0 3px #0a192a }
+.pcb-top-button { min-width:84px; border:0; border-radius:0; padding:6px 8px; background:#28465f; box-shadow:inset 0 2px #4e7087,inset 0 -2px #142a40; font:bold 14px/1.2 Consolas,monospace; letter-spacing:0; text-transform:none; color:#f4f4de; text-shadow:1px 2px #122338; outline:0 }
+.pcb-top-button:hover { background:#335571 }
+.pcb-top-button:focus-visible { outline:2px solid #ffe495; outline-offset:0 }
+.pcb-top-button[aria-expanded=true],.pcb-top-button[aria-pressed=true] { background:#368957; box-shadow:inset 0 2px #67b47f,inset 0 -2px #1d5635 }
 #status:not(:empty) { position:absolute; left:0; top:calc(100% + 6px); width:max-content; max-width:min(310px,85vw); padding:6px 9px; background:#162d46; border-left:3px solid #e8bd70 }
 </style>
 <div id="game"></div>
